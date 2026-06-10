@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.scnu.hmis.mapper.InpatientPrescriptionItemMapper">
+
+    <resultMap id="baseResultMap" type="cn.edu.scnu.hmis.entity.InpatientPrescriptionItem">
+        <id column="id" property="id"/>
+        <result column="prescription_id" property="prescriptionId"/>
+        <result column="drug_id" property="drugId"/>
+        <result column="quantity" property="quantity"/>
+        <result column="dosage" property="dosage"/>
+        <result column="unit_price" property="unitPrice"/>
+        <result column="subtotal" property="subtotal"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="baseResultMap">
+        SELECT id, prescription_id, drug_id, quantity, dosage, unit_price, subtotal
+        FROM inpatient_prescription_item
+    </select>
+
+    <select id="findById" resultMap="baseResultMap">
+        SELECT id, prescription_id, drug_id, quantity, dosage, unit_price, subtotal
+        FROM inpatient_prescription_item
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByPrescriptionId" resultMap="baseResultMap">
+        SELECT id, prescription_id, drug_id, quantity, dosage, unit_price, subtotal
+        FROM inpatient_prescription_item
+        WHERE prescription_id = #{prescriptionId}
+    </select>
+
+    <select id="findByRecordId" resultType="java.util.Map">
+        SELECT ipi.id, ipi.quantity, ipi.dosage, ipi.unit_price, ipi.subtotal,
+               d.name AS drug_name, d.specification, d.unit
+        FROM inpatient_prescription_item ipi
+        JOIN inpatient_prescription ip ON ipi.prescription_id = ip.id
+        JOIN drug d ON ipi.drug_id = d.id
+        WHERE ip.record_id = #{recordId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO inpatient_prescription_item (prescription_id, drug_id, quantity, dosage, unit_price, subtotal)
+        VALUES (#{prescriptionId}, #{drugId}, #{quantity}, #{dosage}, #{unitPrice}, #{subtotal})
+    </insert>
+
+</mapper>

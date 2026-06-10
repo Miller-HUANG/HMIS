@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="cn.edu.scnu.hmis.mapper.RegistrationMapper">
+
+    <resultMap id="baseResultMap" type="cn.edu.scnu.hmis.entity.Registration">
+        <id column="id" property="id"/>
+        <result column="patient_id" property="patientId"/>
+        <result column="doctor_id" property="doctorId"/>
+        <result column="registration_date" property="registrationDate"/>
+        <result column="time_slot" property="timeSlot"/>
+        <result column="visit_type" property="visitType"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="baseResultMap">
+        SELECT id, patient_id, doctor_id, registration_date, time_slot, visit_type, status
+        FROM registration
+    </select>
+
+    <select id="findById" resultMap="baseResultMap">
+        SELECT id, patient_id, doctor_id, registration_date, time_slot, visit_type, status
+        FROM registration
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByPatientId" resultMap="baseResultMap">
+        SELECT id, patient_id, doctor_id, registration_date, time_slot, visit_type, status
+        FROM registration
+        WHERE patient_id = #{patientId}
+        ORDER BY registration_date DESC
+    </select>
+
+    <select id="findByDoctorAndDate" resultMap="baseResultMap">
+        SELECT id, patient_id, doctor_id, registration_date, time_slot, visit_type, status
+        FROM registration
+        WHERE doctor_id = #{doctorId} AND registration_date = #{date}
+    </select>
+
+    <select id="findByDoctorId" resultMap="baseResultMap">
+        SELECT id, patient_id, doctor_id, registration_date, time_slot, visit_type, status
+        FROM registration
+        WHERE doctor_id = #{doctorId}
+        ORDER BY registration_date DESC, time_slot
+    </select>
+
+    <select id="findPatientHistory" resultType="java.util.Map">
+        SELECT * FROM v_patient_outpatient_history
+        WHERE patient_no = (SELECT patient_no FROM patient WHERE id = #{patientId})
+    </select>
+
+    <select id="findPatientTreatmentSummary" resultType="java.util.Map">
+        SELECT p.id AS patient_id, p.patient_no, p.name AS patient_name,
+               COUNT(DISTINCT r.id) AS registration_count,
+               COUNT(DISTINCT ov.id) AS visit_count,
+               COUNT(DISTINCT h.id) AS hospitalization_count,
+               COALESCE(SUM(ov.consultation_fee), 0) AS total_consultation_fee,
+               COALESCE(SUM(pr.total_drug_price), 0) AS total_drug_fee,
+               COALESCE(SUM(ov.consultation_fee), 0) + COALESCE(SUM(pr.total_drug_price), 0) AS total_cost
+        FROM patient p
+        LEFT JOIN registration r ON r.patient_id = p.id
+        LEFT JOIN outpatient_visit ov ON ov.registration_id = r.id
+        LEFT JOIN prescription pr ON pr.visit_id = ov.id
+        LEFT JOIN hospitalization h ON h.patient_id = p.id
+        GROUP BY p.id, p.patient_no, p.name
+        HAVING registration_count > 0 OR hospitalization_count > 0
+        ORDER BY total_cost DESC
+    </select>
+
+    <select id="findPatientTreatmentDetail" resultType="java.util.Map">
+        SELECT ov.visit_time, ov.diagnosis, ov.symptoms, ov.consultation_fee,
+               doc.name AS doctor_name, doc.title AS doctor_title,
+               pr.total_drug_price,
+               (COALESCE(ov.consultation_fee, 0) + COALESCE(pr.total_drug_price, 0)) AS total_cost
+        FROM outpatient_visit ov
+        JOIN doctor doc ON ov.doctor_id = doc.id
+        LEFT JOIN prescription pr ON pr.visit_id = ov.id
+        WHERE ov.patient_id = #{patientId}
+        ORDER BY ov.visit_time DESC
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO registration (patient_id, doctor_id, registration_date, time_slot, visit_type, status)
+        VALUES (#{patientId}, #{doctorId}, #{registrationDate}, #{timeSlot}, #{visitType}, #{status})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE registration
+        SET status = #{status}
+        WHERE id = #{id}
+    </update>
+
+</mapper>
